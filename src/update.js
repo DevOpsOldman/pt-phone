@@ -1,6 +1,8 @@
 import { App } from '@capacitor/app'
-import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core'
 import { APP_VERSION, GITHUB_RELEASES_LATEST, GITHUB_RELEASES_PAGE } from './version'
+
+const ApkUpdate = registerPlugin('ApkUpdate')
 
 export function normalizeVersion(value) {
   return String(value || '')
@@ -81,6 +83,51 @@ export function openExternal(url) {
     return
   }
   window.open(target, '_blank', 'noopener,noreferrer')
+}
+
+/**
+ * 下载 GitHub Release APK 并调起系统安装界面。
+ * @returns {{ ok: boolean, status: string, message: string }}
+ */
+export async function downloadAndInstallApk(url) {
+  const target = String(url || '').trim()
+  if (!target) {
+    return { ok: false, status: 'error', message: '没有可用的更新链接' }
+  }
+
+  if (!Capacitor.isNativePlatform()) {
+    openExternal(target)
+    return { ok: true, status: 'opened', message: '已在浏览器打开下载页' }
+  }
+
+  try {
+    const result = await ApkUpdate.downloadAndInstall({ url: target })
+    if (result?.status === 'need_permission') {
+      return {
+        ok: false,
+        status: 'need_permission',
+        message: result.message || '请允许安装未知应用后重试',
+      }
+    }
+    if (result?.ok === false) {
+      return {
+        ok: false,
+        status: result.status || 'error',
+        message: result.message || '更新失败',
+      }
+    }
+    return {
+      ok: true,
+      status: result?.status || 'installing',
+      message: result?.message || '已打开安装界面',
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      status: 'error',
+      message: error?.message || '下载或安装失败',
+    }
+  }
 }
 
 /**

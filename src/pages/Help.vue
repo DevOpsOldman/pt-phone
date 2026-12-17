@@ -23,7 +23,7 @@
   </section>
   <section class="card">
     <strong>5. 检查更新</strong>
-    <p class="sub">设置页底部可检查 GitHub 最新 Release。有新版本时会提示，并可打开下载页（需能访问 GitHub）。</p>
+    <p class="sub">设置页底部可检查 GitHub 最新 Release。有新版本且带 APK 时，可直接「下载并安装」；也可打开下载页（需能访问 GitHub）。首次安装需允许「安装未知应用」。</p>
   </section>
   <section class="card">
     <strong>隐私</strong>

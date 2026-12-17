@@ -29,16 +29,34 @@
       <span class="pill info">{{ version }}</span>
     </div>
     <p v-if="resultText" class="sub">{{ resultText }}</p>
-    <button class="btn ghost" type="button" :disabled="checking" @click="check">
+    <button class="btn ghost" type="button" :disabled="checking || updating" @click="check">
       {{ checking ? '正在检查' : '检查更新' }}
     </button>
     <button
-      v-if="result?.status === 'update'"
+      v-if="result?.status === 'update' && result?.apkUrl"
+      class="btn"
+      type="button"
+      :disabled="updating"
+      @click="installUpdate"
+    >
+      {{ updating ? '正在下载安装包' : `下载并安装 ${result.latest}` }}
+    </button>
+    <button
+      v-else-if="result?.status === 'update'"
       class="btn"
       type="button"
       @click="openUpdate"
     >
-      {{ result.apkUrl ? '打开下载页' : '查看更新说明' }}
+      查看更新说明
+    </button>
+    <button
+      v-if="result?.status === 'update' && result?.apkUrl"
+      class="btn ghost"
+      type="button"
+      :disabled="updating"
+      @click="openUpdate"
+    >
+      打开下载页
     </button>
   </section>
 </template>
@@ -46,11 +64,12 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { toast } from '../store'
-import { checkForUpdate, currentAppVersion, openExternal } from '../update'
+import { checkForUpdate, currentAppVersion, downloadAndInstallApk, openExternal } from '../update'
 import { APP_VERSION } from '../version'
 
 const version = ref(APP_VERSION)
 const checking = ref(false)
+const updating = ref(false)
 const result = ref(null)
 
 const versionLabel = computed(() => `PT下载 ${version.value}`)
@@ -77,5 +96,24 @@ function openUpdate() {
     return
   }
   openExternal(url)
+}
+
+async function installUpdate() {
+  const url = result.value?.apkUrl
+  if (!url) {
+    toast('没有可用的更新链接')
+    return
+  }
+  updating.value = true
+  toast('开始下载更新包…')
+  const body = await downloadAndInstallApk(url)
+  updating.value = false
+  toast(body.message)
+  if (body.status === 'need_permission') {
+    result.value = {
+      ...result.value,
+      message: `${result.value.message}。允许安装后请再点一次「下载并安装」。`,
+    }
+  }
 }
 </script>

@@ -69,4 +69,4 @@ console.log(JSON.stringify({
 }, null, 2))
 
 assert.ok(['update', 'latest', 'empty', 'error'].includes(status))
-assert.equal(normalizeVersion(APP_VERSION), '1.0.1')
+assert.equal(normalizeVersion(APP_VERSION), '1.0.2')
