@@ -19,6 +19,7 @@ android/.idea
 *.jks
 
 # Local / personal / temp
+tmp/
 _tmp_*
 _asar*
 _dsh*

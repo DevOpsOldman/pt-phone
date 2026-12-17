@@ -19,4 +19,63 @@
     <strong>使用说明</strong>
     <span>站点、下载器、搜索和发送的完整步骤。</span>
   </router-link>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <strong>当前版本</strong>
+        <p class="sub">{{ versionLabel }}</p>
+      </div>
+      <span class="pill info">{{ version }}</span>
+    </div>
+    <p v-if="resultText" class="sub">{{ resultText }}</p>
+    <button class="btn ghost" type="button" :disabled="checking" @click="check">
+      {{ checking ? '正在检查' : '检查更新' }}
+    </button>
+    <button
+      v-if="result?.status === 'update'"
+      class="btn"
+      type="button"
+      @click="openUpdate"
+    >
+      {{ result.apkUrl ? '打开下载页' : '查看更新说明' }}
+    </button>
+  </section>
 </template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { toast } from '../store'
+import { checkForUpdate, currentAppVersion, openExternal } from '../update'
+import { APP_VERSION } from '../version'
+
+const version = ref(APP_VERSION)
+const checking = ref(false)
+const result = ref(null)
+
+const versionLabel = computed(() => `PT下载 ${version.value}`)
+const resultText = computed(() => result.value?.message || '')
+
+onMounted(async () => {
+  version.value = await currentAppVersion()
+})
+
+async function check() {
+  checking.value = true
+  result.value = null
+  const body = await checkForUpdate()
+  checking.value = false
+  result.value = body
+  if (body.current) version.value = body.current
+  toast(body.message)
+}
+
+function openUpdate() {
+  const url = result.value?.apkUrl || result.value?.releaseUrl
+  if (!url) {
+    toast('没有可用的更新链接')
+    return
+  }
+  openExternal(url)
+}
+</script>

@@ -53,8 +53,19 @@ function headerMapValue(headers, name) {
   return ''
 }
 
-function extractSid(headers) {
-  return /SID=([^;,\s]+)/i.exec(headerMapValue(headers, 'set-cookie'))?.[1] || ''
+/** qB ≤4 用 SID=；qB 5.x 用 QBT_SID_<port>=，登录成功也可能是 204 空正文。 */
+function extractSidCookie(headers) {
+  const raw = headerMapValue(headers, 'set-cookie')
+  const match = /((?:QBT_)?SID(?:_[^=;\s]*)?)=([^;,\s]+)/i.exec(raw)
+  if (!match) return ''
+  return `${match[1]}=${match[2]}`
+}
+
+function loginAccepted(status, text, sidCookie) {
+  if (status < 200 || status >= 300 || text === 'Fails.') return false
+  if (text === 'Ok.' || sidCookie) return true
+  // CapacitorHttp 常不把 Set-Cookie 回给 JS；204/空正文仍算登录成功
+  return text === ''
 }
 
 function bodyText(data) {
@@ -173,15 +184,15 @@ async function qbLogin(origin, username, password) {
     body,
   })
   const text = (await response.text()).trim()
-  const sid = extractSid(response.headers)
-  if (!response.ok || text === 'Fails.' || (text !== 'Ok.' && !sid)) {
+  const sidCookie = extractSidCookie(response.headers)
+  if (!loginAccepted(response.status, text, sidCookie)) {
     throw new Error(qbFailure(response.status, text))
   }
-  return sid
+  return sidCookie
 }
 
-function qbHeaders(origin, sid) {
-  return sid ? { cookie: `SID=${sid}` } : {}
+function qbHeaders(origin, sidCookie) {
+  return sidCookie ? { cookie: sidCookie } : {}
 }
 
 async function torrentBytes(link) {

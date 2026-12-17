@@ -269,6 +269,18 @@ function qbRequestHeaders(origin, extra = {}) {
   }
 }
 
+function extractSidCookie(joined) {
+  const match = /((?:QBT_)?SID(?:_[^=;\s]*)?)=([^;,\s]+)/i.exec(joined || '')
+  if (!match) return ''
+  return `${match[1]}=${match[2]}`
+}
+
+function loginAccepted(status, text, sidCookie) {
+  if (status < 200 || status >= 300 || text === 'Fails.') return false
+  if (text === 'Ok.' || sidCookie) return true
+  return text === ''
+}
+
 async function qbLogin(origin, username, password) {
   const response = await fetch(new URL('/api/v2/auth/login', origin), {
     method: 'POST',
@@ -279,11 +291,11 @@ async function qbLogin(origin, username, password) {
   const text = (await response.text()).trim()
   const cookies = response.headers.getSetCookie?.() || []
   const joined = cookies.join(';') || response.headers.get('set-cookie') || ''
-  const sid = /SID=([^;]+)/i.exec(joined)?.[1] || ''
-  if (!response.ok || text === 'Fails.' || !sid) {
+  const sidCookie = extractSidCookie(joined)
+  if (!loginAccepted(response.status, text, sidCookie)) {
     throw new Error(qbFailure(response, text))
   }
-  return sid
+  return sidCookie
 }
 
 app.post('/api/qb/test', async (req, res) => {
@@ -297,7 +309,7 @@ app.post('/api/qb/test', async (req, res) => {
     }
     const sid = await qbLogin(origin, req.body?.username, req.body?.password)
     const version = await fetch(new URL('/api/v2/app/version', origin), {
-      headers: qbRequestHeaders(origin, { cookie: `SID=${sid}` }),
+      headers: qbRequestHeaders(origin, sid ? { cookie: sid } : {}),
       signal: AbortSignal.timeout(15000),
     })
     const text = (await version.text()).trim()
@@ -337,7 +349,7 @@ app.post('/api/qb/add', async (req, res) => {
     form.set('paused', paused ? 'true' : 'false')
     const response = await fetch(new URL('/api/v2/torrents/add', origin), {
       method: 'POST',
-      headers: qbRequestHeaders(origin, { cookie: `SID=${sid}` }),
+      headers: qbRequestHeaders(origin, sid ? { cookie: sid } : {}),
       body: form,
       signal: AbortSignal.timeout(20000),
     })
@@ -375,7 +387,7 @@ app.post('/api/qb/torrents', async (req, res) => {
     }
     const sid = await qbLogin(origin, req.body?.username, req.body?.password)
     const response = await fetch(new URL('/api/v2/torrents/info', origin), {
-      headers: qbRequestHeaders(origin, { cookie: `SID=${sid}` }),
+      headers: qbRequestHeaders(origin, sid ? { cookie: sid } : {}),
       signal: AbortSignal.timeout(20000),
     })
     const items = await readJson(response)

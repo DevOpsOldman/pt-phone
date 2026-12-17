@@ -11,6 +11,7 @@
 - 发送到 qBittorrent / Transmission（路径、分类、标签、暂停）
 - 读取 qB 已有分类与标签，便于点选
 - 下载历史与任务进度
+- 设置页可检查 GitHub Release 更新
 - Android（Capacitor）可直接装到手机
 
 ## 使用说明

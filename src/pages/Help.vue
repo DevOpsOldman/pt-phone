@@ -22,6 +22,10 @@
     <p class="sub">搜索页输入片名 → 搜索 → 结果页勾选 → 右上角发送。在弹窗里选下载器、分类/路径/标签，再点「确认发送」。</p>
   </section>
   <section class="card">
+    <strong>5. 检查更新</strong>
+    <p class="sub">设置页底部可检查 GitHub 最新 Release。有新版本时会提示，并可打开下载页（需能访问 GitHub）。</p>
+  </section>
+  <section class="card">
     <strong>隐私</strong>
     <p class="sub">API Key、账号密码只保存在本机，不会上传到本项目作者。请自行遵守各站点和下载器的使用规则。</p>
   </section>
